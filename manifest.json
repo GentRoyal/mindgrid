@@ -1,0 +1,25 @@
+{
+  "name": "MindGrid — Brain Puzzles",
+  "short_name": "MindGrid",
+  "description": "8 brain-training puzzles: Sudoku, Killer Sudoku, Tango, Queens, Nonogram, Futoshiki, Kakuro, Nurikabe",
+  "start_url": "./mindgrid.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment", "productivity"]
+}
