@@ -21,7 +21,7 @@ npm start
 Then open <http://localhost:3000>.
 
 | Script | What it does |
-|---|---|
+| --- | --- |
 | `npm run dev` | Rebuild on change and serve (`localhost:3000`) |
 | `npm run build` | Production bundle into `dist/` |
 | `npm start` | Serve `dist/` on `0.0.0.0:3000` (set `PORT` to change) |
@@ -43,13 +43,15 @@ npm run build
 npm start
 ```
 
-`npm start` prints every LAN address it is reachable on:
+`npm start` prints the addresses it is reachable on, listing real network
+interfaces first and flagging virtual ones (WSL, Docker, VMware) that a phone
+cannot reach:
 
-```
+```text
   MindGrid is running
 
-  Local:    http://localhost:3000
-  Network:  http://192.168.1.42:3000
+  Local:      http://localhost:3000
+  On device:  http://192.168.1.42:3000   (WiFi)
 ```
 
 If you need to find the address yourself:
@@ -66,7 +68,7 @@ hostname -I | awk '{print $1}'
 ```
 
 **2. On the iPhone**, connected to the *same* Wi-Fi network, open **Safari** and
-go to the `Network:` URL — for example `http://192.168.1.42:3000`.
+go to the `On device:` URL — for example `http://192.168.1.42:3000`.
 
 > If it does not load, your firewall is likely blocking the port. On Windows:
 > `netsh advfirewall firewall add rule name="MindGrid" dir=in action=allow protocol=TCP localport=3000`
@@ -99,7 +101,7 @@ Open the resulting `https://…` URL in Safari and install from there.
 
 ## Project layout
 
-```
+```text
 mindgrid/
 ├── package.json            esbuild + typescript, no runtime dependencies
 ├── tsconfig.json
@@ -166,10 +168,28 @@ back to defaults, so hand-edited or partially-written storage cannot crash the a
 
 ---
 
-## Deploying to a subdirectory
+## Deploying
 
-The app assumes it is served from the domain root. To host it at, say,
-`example.com/mindgrid/`, change three things and rebuild:
+`vercel.json` configures a Vercel deploy from the repository root:
+
+- **Build** `npm run typecheck && npm run build` → `dist/`
+- **SPA fallback** — `/(.*)` rewrites to `/index.html`. Vercel checks the
+  filesystem *before* applying rewrites, so `/assets/*`, `/sw.js`, `/icons/*`
+  and `/manifest.webmanifest` are still served as real files; only unmatched
+  paths like `/stats` fall through to the shell.
+- **Caching** — `/assets/*` is immutable for a year (filenames are
+  content-hashed), while `/sw.js` and the manifest must always revalidate.
+  A long-lived cache on `sw.js` would pin a broken worker for that duration.
+
+Import the repo at <https://vercel.com/new> and accept the detected settings,
+or run `vercel --prod` from the project root.
+
+Vercel serves from the domain root, which is what the app expects, so no path
+changes are needed.
+
+### Hosting under a subdirectory
+
+To host at, say, `example.com/mindgrid/` instead, change three things and rebuild:
 
 1. `public/index.html` — `<base href="/mindgrid/">`
 2. `public/manifest.webmanifest` — `"id"`, `"start_url"`, `"scope"`, and every
