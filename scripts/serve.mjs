@@ -72,17 +72,45 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
+// WSL, Docker, VMware and VirtualBox adapters are unreachable from a phone,
+// so rank them below real Wi-Fi/Ethernet interfaces instead of listing them
+// as equals — picking one of those is the usual reason "it won't connect".
+const VIRTUAL = /vethernet|vmnet|virtualbox|hyper-v|docker|wsl|loopback|tailscale|zerotier/i;
+
+function rankInterfaces() {
+  const out = [];
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    for (const a of addrs ?? []) {
+      if (a.family !== 'IPv4' || a.internal) continue;
+      out.push({ name, address: a.address, virtual: VIRTUAL.test(name) });
+    }
+  }
+  return out.sort((a, b) => Number(a.virtual) - Number(b.virtual));
+}
+
 server.listen(port, host, () => {
-  const nets = os.networkInterfaces();
-  const lan = Object.values(nets)
-    .flat()
-    .filter((n) => n && n.family === 'IPv4' && !n.internal)
-    .map((n) => n.address);
+  const nets = rankInterfaces();
+  const real = nets.filter((n) => !n.virtual);
+  const virtual = nets.filter((n) => n.virtual);
 
   console.log(`\n  MindGrid is running\n`);
-  console.log(`  Local:    http://localhost:${port}`);
-  for (const ip of lan) console.log(`  Network:  http://${ip}:${port}`);
-  if (!lan.length) console.log('  Network:  (no LAN interface detected)');
-  console.log(`\n  Open the Network URL in Safari on your iPhone (same Wi-Fi),`);
-  console.log(`  then Share → Add to Home Screen to install.\n`);
+  console.log(`  Local:      http://localhost:${port}`);
+
+  if (real.length) {
+    for (const n of real) {
+      console.log(`  On device:  http://${n.address}:${port}   (${n.name})`);
+    }
+  } else {
+    console.log('  On device:  no physical network interface found');
+  }
+
+  if (virtual.length) {
+    console.log(
+      `\n  Ignore these — virtual adapters, not reachable from a phone:\n` +
+        virtual.map((n) => `    ${n.address}  (${n.name})`).join('\n')
+    );
+  }
+
+  console.log(`\n  On your phone (same Wi-Fi), open the "On device" URL in Safari,`);
+  console.log(`  then Share → Add to Home Screen.\n`);
 });
